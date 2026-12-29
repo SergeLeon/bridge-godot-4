@@ -4,6 +4,8 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
         <title>$GODOT_PROJECT_NAME</title>
+        <!-- Playgama Bridge: первый скрипт в <head>, локальная копия (без внешних запросов). -->
+        <script src="playgama-bridge.js"></script>
         <style>
             html, body, #canvas {
                 margin: 0;
@@ -100,58 +102,17 @@
             const ENGINE = new Engine(GODOT_CONFIG)
             const CANVAS = document.getElementById('canvas')
 
-            let bridgeScript = null
-            let bridgeTimeout = null
-            let bridgeLoaded = false
-
-            function addLocalBridge() {
-                if (bridgeLoaded) return
-                bridgeLoaded = true
-                clearTimeout(bridgeTimeout)
-
-                if (bridgeScript && bridgeScript.parentNode) {
-                    bridgeScript.onload = null
-                    bridgeScript.onerror = null
-                    bridgeScript.parentNode.removeChild(bridgeScript)
-                }
-
-                window.bridge = null
-                window.playgamaBridge = null
-
-                const scriptElement = document.createElement('script')
-                scriptElement.src = './playgama-bridge.js'
-                scriptElement.onload = function() {
-                    initializeBridge()
-                }
-                document.body.appendChild(scriptElement)
-            }
-
-            bridgeScript = document.createElement('script')
-            bridgeScript.src = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js'
-            bridgeScript.onload = initializeBridge
-            bridgeScript.onerror = addLocalBridge
-
-            bridgeTimeout = setTimeout(() => {
-                console.warn('CDN bridge failed to load within 2 seconds, loading local bridge')
-                addLocalBridge()
-            }, 2000)
-
-            document.head.appendChild(bridgeScript)
-
-            function initializeBridge() {
-                clearTimeout(bridgeTimeout)
-                bridge.engine = 'godot-4'
-                bridge.initialize().then(() => {
-                    bridge.setGameLoadingProgress(0)
-                    ENGINE.startGame({
-                        onProgress: function (current, total) {
-                            bridge.setGameLoadingProgress((current / total) * 100);
-                        },
-                    }).then(() => {
-                        CANVAS.focus()
-                    });
-                })
-            }
+            bridge.engine = 'godot-4'
+            bridge.initialize().then(() => {
+                bridge.setGameLoadingProgress(0)
+                ENGINE.startGame({
+                    onProgress: function (current, total) {
+                        bridge.setGameLoadingProgress((current / total) * 100);
+                    },
+                }).then(() => {
+                    CANVAS.focus()
+                });
+            })
         </script>
 
     </body>
